@@ -1,0 +1,29 @@
+{
+  "name": "markmate",
+  "version": "1.0.0",
+  "description": "AI exam marking: drop in a paper and mark scheme, write on it, get it marked by Claude",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dbrous/Cats.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dbrous/Cats/issues"
+  },
+  "homepage": "https://github.com/dbrous/Cats#readme",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "express": "^5.3.0",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

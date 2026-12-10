@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MarkMate: AI exam marking</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">✓</span>
+      <span>MarkMate</span>
+    </div>
+    <p class="tagline">Drop in a paper and its mark scheme, write your answers, get it marked.</p>
+  </header>
+
+  <!-- Step 1: upload -->
+  <section id="setup" class="setup">
+    <div class="drop" id="dropExam" tabindex="0">
+      <h2>1. Exam paper</h2>
+      <p>Drop a PDF or photos of the pages here, or click to choose.</p>
+      <p class="filename" id="examName">No file yet</p>
+      <input type="file" id="examInput" accept="application/pdf,image/*" multiple hidden />
+    </div>
+
+    <div class="drop" id="dropScheme" tabindex="0">
+      <h2>2. Mark scheme</h2>
+      <p>Drop a PDF, photos or a .txt file here, or click to choose.</p>
+      <p class="filename" id="schemeName">No file yet</p>
+      <input type="file" id="schemeInput" accept="application/pdf,image/*,text/plain,.txt,.md" multiple hidden />
+      <details class="paste">
+        <summary>Or paste the mark scheme as text</summary>
+        <textarea id="schemeText" rows="6" placeholder="1(a) 3x + 2 = 11 so x = 3 [B1]..."></textarea>
+      </details>
+    </div>
+  </section>
+
+  <!-- Step 2: write on the paper -->
+  <section id="workspace" class="workspace hidden">
+    <div class="toolbar" role="toolbar" aria-label="Writing tools">
+      <div class="group">
+        <button data-tool="pen" class="tool active" title="Pen (P)">✏️ Pen</button>
+        <button data-tool="highlighter" class="tool" title="Highlighter (H)">🖍️ Highlight</button>
+        <button data-tool="text" class="tool" title="Type text (T)">🔤 Text</button>
+        <button data-tool="eraser" class="tool" title="Eraser (E)">🧽 Eraser</button>
+        <button data-tool="hand" class="tool" title="Scroll (S)">✋ Scroll</button>
+      </div>
+      <div class="group">
+        <label class="swatches" aria-label="Colour">
+          <button class="swatch active" data-color="#111111" style="--c:#111111" title="Black"></button>
+          <button class="swatch" data-color="#1d4ed8" style="--c:#1d4ed8" title="Blue"></button>
+          <button class="swatch" data-color="#15803d" style="--c:#15803d" title="Green"></button>
+        </label>
+        <label class="size">Size
+          <input type="range" id="sizeInput" min="1" max="12" value="3" />
+        </label>
+      </div>
+      <div class="group">
+        <button id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button id="redoBtn" title="Redo (Ctrl+Y)">↷ Redo</button>
+        <button id="clearBtn" title="Clear the current page">Clear page</button>
+      </div>
+      <div class="group right">
+        <label class="toggle"><input type="checkbox" id="showMarks" checked disabled /> Show marking</label>
+        <button id="newBtn" class="ghost">New paper</button>
+        <button id="markBtn" class="primary">Mark my paper</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div id="pages" class="pages"></div>
+
+      <aside id="results" class="results">
+        <div id="resultsEmpty" class="empty">
+          <h3>Ready when you are</h3>
+          <p>Write your answers straight onto the paper with a stylus, mouse or finger. Use the Text tool to type answers instead.</p>
+          <p>When you are done, press <strong>Mark my paper</strong>.</p>
+          <label class="notes">Notes for the marker (optional)
+            <textarea id="extraNotes" rows="3" placeholder="e.g. Higher tier, ignore question 7"></textarea>
+          </label>
+          <p class="small" id="schemeStatus"></p>
+        </div>
+        <div id="resultsBody" class="hidden"></div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="busy" class="busy hidden" role="status" aria-live="polite">
+    <div class="busy-card">
+      <div class="spinner"></div>
+      <p id="busyText">Marking your paper…</p>
+      <p class="small" id="busyTimer"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="alert"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
