@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My recipe box</title>
+<meta name="claude:search" content="A personal recipe book for collecting recipes saved from Instagram and elsewhere in one place. You add recipes with an optional photo, ingredients, method, timing and a link back to the original post, then browse them by course: starters, mains, sides, desserts and more. Paste an Instagram caption and Claude fills in the recipe for you. Looks like a bright tomato-red cookbook with photo cards, a search box and course tabs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1a1210);--ink:light-dark(#1e1512,#f6ece8);--soft:light-dark(#6d5a54,#c9b5ae);
+--red:#d33a26;--redd:light-dark(#b72f1d,#ff6b55);--sun:#ffc93c;--card:light-dark(#fff6f2,#2a1c18);--line:light-dark(#f0dcd4,#43302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--red);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;padding-top:28px;padding-bottom:20px}
+.top h1{font-size:clamp(34px,6vw,52px)}
+.top p{margin:6px 0 0;opacity:.92}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;font-weight:700;background:var(--sun);color:#2a1a00}
+.btn.ghost{background:transparent;border:2px solid currentColor;color:inherit}
+.btn.plain{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--redd);border:2px solid var(--redd)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-bottom:18px}
+#q{flex:1 1 220px;min-height:46px;border-radius:999px;border:0;padding:0 18px;background:#fff;color:#1e1512;font-size:16px}
+.favbtn{min-height:46px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700}
+.favbtn[aria-pressed=true]{background:#fff;color:var(--red)}
+nav{background:var(--red);border-top:1px solid rgba(255,255,255,.25);position:sticky;top:0;z-index:5}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+.tabs button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--sun);color:#2a1a00}
+.tabs small{opacity:.75;margin-left:4px}
+main.wrap{padding-top:24px;padding-bottom:60px}
+#status{color:var(--soft);font-size:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px}
+.card{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;color:inherit}
+.card:hover{border-color:var(--red)}
+.pic{aspect-ratio:4/3;width:100%;object-fit:cover;display:block;background:var(--line)}
+.ph{aspect-ratio:4/3;display:grid;place-items:center;font:64px "Young Serif",serif;color:#fff}
+.cb{padding:12px 14px 16px;display:grid;gap:4px}
+.cb h3{font-size:21px}
+.meta{font-size:14px;color:var(--soft);display:flex;gap:10px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;color:var(--redd)}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:40px 20px;text-align:center;color:var(--soft)}
+.empty h2{color:var(--ink);font-size:30px;margin-bottom:8px}
+dialog{border:0;border-radius:20px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(20,8,5,.6)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px;background:var(--red);color:#fff;position:sticky;top:0;z-index:2}
+.dh h2{font-size:26px}
+.x{min-width:44px;min-height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px}
+.db{padding:20px;display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=text],input[type=url],select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-size:16px}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.hint{font-weight:400;font-size:14px;color:var(--soft)}
+.imp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.prev{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.prev img{width:120px;height:90px;object-fit:cover;border-radius:10px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.hero{width:100%;max-height:380px;object-fit:cover;display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font-size:22px;margin-bottom:8px;color:var(--redd)}
+.ing{list-style:none;padding:0;margin:0}
+.ing li{padding:7px 0;border-bottom:1px solid var(--line)}
+.ing label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:16px;cursor:pointer}
+.ing input{width:20px;height:20px;margin-top:3px;accent-color:var(--red);flex:none}
+.ing input:checked+span{text-decoration:line-through;color:var(--soft)}
+.steps{padding-left:0;margin:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sun);color:#2a1a00;display:grid;place-items:center;font-weight:700;font-size:14px}
+.notes{background:var(--card);border-left:4px solid var(--sun);padding:12px 14px;border-radius:8px;white-space:pre-wrap}
+.link{color:var(--redd);font-weight:700;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;z-index:20;display:none}
+.small{font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <div><h1>My recipe box</h1><p>Every recipe you saved on Instagram, sorted by course.</p></div>
+  <div class="acts"><button class="btn" id="addBtn" type="button">+ Add a recipe</button></div>
+ </div>
+ <div class="wrap bar">
+  <input id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes">
+  <button class="favbtn" id="favOnly" type="button" aria-pressed="false">&#9733; Favourites</button>
+ </div>
+</header>
+<nav><div class="wrap tabs" id="tabs" role="toolbar" aria-label="Courses"></div></nav>
+<main class="wrap">
+ <p id="status">Loading your recipes…</p>
+ <div id="grid" class="grid"></div>
+</main>
+
+<dialog id="edit" aria-labelledby="eTitle">
+ <form id="form" method="dialog">
+  <div class="dh"><h2 id="eTitle">Add a recipe</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></div>
+  <div class="db">
+   <div class="imp" id="impBox" hidden>
+    <label for="cap">Quick fill from an Instagram caption
+     <span class="hint">Open the post, copy its caption, paste it here, and Claude fills in the fields below for you to check.</span>
+     <textarea id="cap" placeholder="Paste the caption here"></textarea></label>
+    <div class="acts"><button class="btn" type="button" id="parse">Fill in from caption</button><span id="pStat" class="small" role="status"></span></div>
+   </div>
+   <label for="fTitle">Recipe name<input id="fTitle" type="text" required placeholder="e.g. Crispy chilli halloumi"></label>
+   <div class="row">
+    <label for="fCat">Course<select id="fCat"></select></label>
+    <label for="fTime">Time<input id="fTime" type="text" placeholder="e.g. 30 min"></label>
+    <label for="fServes">Serves<input id="fServes" type="text" placeholder="e.g. 4"></label>
+   </div>
+   <label for="fLink">Instagram or source link <span class="hint">Optional</span><input id="fLink" type="url" placeholder="https://www.instagram.com/p/..."></label>
+   <div id="photoBox">
+    <label for="fPic">Photo <span class="hint">Optional. A screenshot from the post works well.</span><input id="fPic" type="file" accept="image/*"></label>
+    <div class="prev" id="prev"></div>
+   </div>
+   <label for="fIng">Ingredients <span class="hint">One per line</span><textarea id="fIng" placeholder="200g halloumi&#10;2 tbsp honey&#10;1 tsp chilli flakes"></textarea></label>
+   <label for="fMethod">Method <span class="hint">One step per line</span><textarea id="fMethod" style="min-height:160px" placeholder="Slice the halloumi&#10;Fry until golden&#10;Drizzle with honey and chilli"></textarea></label>
+   <label for="fNotes">Notes <span class="hint">Optional. Swaps, tips, who loved it</span><textarea id="fNotes" style="min-height:80px"></textarea></label>
+   <label style="display:flex;gap:10px;align-items:center"><input id="fFav" type="checkbox" style="width:22px;height:22px;accent-color:var(--red)"> Favourite</label>
+   <div class="foot">
+    <button class="btn danger" type="button" id="del" hidden>Delete recipe</button>
+    <div class="acts" style="margin-left:auto"><button class="btn plain" type="button" data-close>Cancel</button><button class="btn" type="submit" id="save">Save recipe</button></div>
+   </div>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="view" aria-labelledby="vTitle">
+ <div class="dh"><h2 id="vTitle"></h2><button class="x" type="button" data-close aria-label="Close">&times;</button></div>
+ <img id="vPic" class="hero" alt="" hidden>
+ <div class="db">
+  <div class="meta" id="vMeta"></div>
+  <div class="cols">
+   <div><h3>Ingredients</h3><ul class="ing" id="vIng"></ul></div>
+   <div><h3>Method</h3><ol class="steps" id="vSteps"></ol></div>
+  </div>
+  <div id="vNotesWrap"><h3 style="font-size:22px;margin-bottom:8px;color:var(--redd)">Notes</h3><div class="notes" id="vNotes"></div></div>
+  <div class="foot">
+   <div class="acts"><button class="btn plain" type="button" id="vFav"></button><button class="btn plain" type="button" id="vCopy">Copy recipe</button></div>
+   <button class="btn" type="button" id="vEdit">Edit</button>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="cTitle">
+ <div class="db"><h2 id="cTitle" style="font-size:26px">Delete this recipe?</h2><p style="margin:0">This cannot be undone.</p>
+ <div class="acts" style="justify-content:flex-end"><button class="btn plain" type="button" data-close>Keep it</button><button class="btn danger" type="button" id="cYes">Delete</button></div></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CATS=[["starters","Starters","#e0782b"],["mains","Mains","#d33a26"],["sides","Sides","#7a9a2e"],["desserts","Desserts","#c2407a"],["breakfast","Breakfast","#d9a21b"],["snacks","Snacks","#3f7fb8"],["drinks","Drinks","#2f9a8f"],["other","Other","#7b6a64"]];
+const catName=k=>(CATS.find(c=>c[0]===k)||CATS[7])[1];
+const catCol=k=>(CATS.find(c=>c[0]===k)||CATS[7])[2];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lines=s=>String(s||"").split(/\n+/).map(x=>x.replace(/^\s*(?:[-*•▪️]|\d+[.)])\s*/,"").trim()).filter(Boolean);
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+
+let recipes=[],cat="all",fav=false,editing=null,viewing=null,newPic=null,removePic=false;
+let db=null,assets=null,sample=null,col=null,mode="loading";
+const LS="recipeBox.v1";
+
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)}
+
+function imgUrl(r){return r.img?"/_blob/"+encodeURIComponent(r.img):""}
+
+function renderTabs(){
+ const n=k=>recipes.filter(r=>k==="all"||r.cat===k).length;
+ $("tabs").innerHTML=[["all","All"],...CATS].map(([k,l])=>`<button type="button" data-cat="${k}" aria-pressed="${cat===k}">${l}<small>${n(k)}</small></button>`).join("");
+}
+function render(){
+ renderTabs();
+ const q=$("q").value.trim().toLowerCase();
+ const list=recipes.filter(r=>(cat==="all"||r.cat===cat)&&(!fav||r.fav)&&(!q||[r.title,r.ingredients,r.notes,catName(r.cat)].join(" ").toLowerCase().includes(q)))
+  .sort((a,b)=>(b.fav-a.fav)||String(a.title).localeCompare(b.title));
+ const g=$("grid");
+ if(mode==="loading"){g.innerHTML="";return}
+ if(!recipes.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><h2>Your recipe box is empty</h2><p>Add the first recipe you saved on Instagram. Paste its caption and Claude will fill in the details.</p><button class="btn" type="button" data-add>+ Add a recipe</button></div>`;return}
+ if(!list.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><p>No recipes match. Try another course or search.</p></div>`;return}
+ g.innerHTML=list.map(r=>{
+  const u=imgUrl(r);
+  const pic=u?`<img class="pic" src="${esc(u)}" alt="" loading="lazy">`:`<div class="ph" style="background:${catCol(r.cat)}">${esc((r.title||"?").trim()[0]||"?").toUpperCase()}</div>`;
+  const m=[r.time&&"⏱ "+r.time,r.serves&&"Serves "+r.serves].filter(Boolean).map(esc).join("<span>·</span>");
+  return `<button class="card" type="button" data-id="${esc(r.id)}">${pic}<div class="cb"><span class="tag">${esc(catName(r.cat))}${r.fav?" · ★":""}</span><h3>${esc(r.title)}</h3><div class="meta">${m}</div></div></button>`}).join("");
+}
+
+function setStatus(){
+ const s=$("status");
+ if(mode==="loading")s.textContent="Loading your recipes…";
+ else if(mode==="db")s.textContent=recipes.length?`${recipes.length} recipe${recipes.length>1?"s":""}, saved to your account.`:"Saved privately to your Claude account.";
+ else s.textContent="Saving in this browser only (sign in to Claude to keep recipes across devices). Photos need the account version.";
+}
+
+/* ---------- storage ---------- */
+function loadLocal(){try{recipes=JSON.parse(localStorage.getItem(LS)||"[]")}catch{recipes=[]}mode="local";setStatus();render()}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(recipes))}catch{toast("Could not save in this browser")}}
+async function persist(r){
+ if(mode==="db"){await db.doc(col+"/"+r.id).set(r)}
+ else{const i=recipes.findIndex(x=>x.id===r.id);if(i>=0)recipes[i]=r;else recipes.push(r);saveLocal();render();setStatus()}
+}
+async function remove(id){
+ if(mode==="db"){await db.doc(col+"/"+id).delete()}
+ else{recipes=recipes.filter(r=>r.id!==id);saveLocal();render();setStatus()}
+}
+
+/* ---------- edit dialog ---------- */
+function fillCats(){$("fCat").innerHTML=CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}
+function showPrev(){
+ const p=$("prev");p.innerHTML="";
+ const src=newPic?URL.createObjectURL(newPic):(editing&&editing.img&&!removePic?imgUrl(editing):"");
+ if(!src)return;
+ const im=document.createElement("img");im.src=src;im.alt="Recipe photo";
+ const b=document.createElement("button");b.type="button";b.className="btn plain";b.textContent="Remove photo";
+ b.onclick=()=>{newPic=null;removePic=true;$("fPic").value="";showPrev()};
+ p.append(im,b);
+}
+function openEdit(r){
+ editing=r||null;newPic=null;removePic=false;
+ $("eTitle").textContent=r?"Edit recipe":"Add a recipe";
+ $("fTitle").value=r?.title||"";$("fCat").value=r?.cat||(cat!=="all"?cat:"mains");
+ $("fTime").value=r?.time||"";$("fServes").value=r?.serves||"";$("fLink").value=r?.link||"";
+ $("fIng").value=r?.ingredients||"";$("fMethod").value=r?.method||"";$("fNotes").value=r?.notes||"";
+ $("fFav").checked=!!r?.fav;$("fPic").value="";$("cap").value="";$("pStat").textContent="";
+ $("del").hidden=!r;$("impBox").hidden=!sample;$("photoBox").hidden=!assets;
+ showPrev();$("edit").showModal();$("fTitle").focus();
+}
+async function shrink(file){
+ try{
+  const bmp=await createImageBitmap(file);const max=1400,s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(res=>c.toBlob(b=>res(b||file),"image/jpeg",.85));
+ }catch{return file}
+}
+$("fPic").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;newPic=await shrink(f);removePic=false;showPrev()});
+
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const title=$("fTitle").value.trim();if(!title){$("fTitle").focus();return}
+ const btn=$("save");btn.disabled=true;btn.textContent="Saving…";
+ try{
+  const r={...(editing||{}),id:editing?.id||("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),
+   title,cat:$("fCat").value,time:$("fTime").value.trim(),serves:$("fServes").value.trim(),link:$("fLink").value.trim(),
+   ingredients:$("fIng").value.trim(),method:$("fMethod").value.trim(),notes:$("fNotes").value.trim(),fav:$("fFav").checked,
+   created:editing?.created||Date.now(),updated:Date.now()};
+  const oldImg=editing?.img;
+  if(removePic)r.img="";
+  if(newPic&&assets){const up=await assets.upload(newPic);r.img=up.id}
+  if(!r.img)delete r.img;
+  await persist(r);
+  if(oldImg&&oldImg!==r.img&&assets){try{await assets.delete(oldImg)}catch{}}
+  $("edit").close();toast("Recipe saved");
+ }catch(err){toast("Could not save: "+(err?.message||"try again"))}
+ finally{btn.disabled=false;btn.textContent="Save recipe"}
+});
+
+$("del").onclick=()=>$("confirm").showModal();
+$("cYes").onclick=async()=>{
+ const r=editing;if(!r)return;
+ try{await remove(r.id);if(r.img&&assets){try{await assets.delete(r.img)}catch{}}
+  $("confirm").close();$("edit").close();toast("Recipe deleted")}catch(err){toast("Could not delete: "+(err?.message||"try again"))}
+};
+
+/* ---------- Claude caption import ---------- */
+$("parse").onclick=async()=>{
+ const text=$("cap").value.trim();if(!text){$("cap").focus();return}
+ const st=$("pStat"),b=$("parse");b.disabled=true;st.textContent="Reading the caption…";
+ try{
+  const v=await sample.json(`You turn a recipe caption copied from an Instagram post into a tidy recipe. Ignore hashtags, emojis used as decoration, calls to follow or save, and sponsor text. Do not invent quantities or steps that are not in the caption; if there is no method, return an empty list.
+Return only JSON of the form {"title":string,"category":one of "starters","mains","sides","desserts","breakfast","snacks","drinks","other","time":string (e.g. "25 min", or ""),"serves":string (or ""),"ingredients":[string],"method":[string],"notes":string}.
+
+Caption:
+"""${text}"""`);
+  if(!v||typeof v!=="object")throw new Error("no recipe found");
+  const s=x=>typeof x==="string"?x:"";
+  if(s(v.title)&&!$("fTitle").value.trim())$("fTitle").value=s(v.title);
+  if(CATS.some(c=>c[0]===v.category))$("fCat").value=v.category;
+  if(s(v.time))$("fTime").value=s(v.time);
+  if(s(v.serves))$("fServes").value=s(v.serves);
+  if(Array.isArray(v.ingredients)&&v.ingredients.length)$("fIng").value=v.ingredients.map(s).filter(Boolean).join("\n");
+  if(Array.isArray(v.method)&&v.method.length)$("fMethod").value=v.method.map(s).filter(Boolean).join("\n");
+  if(s(v.notes)&&!$("fNotes").value.trim())$("fNotes").value=s(v.notes);
+  st.textContent="Done. Check the fields below, then save.";
+ }catch(err){st.textContent=err?.code==="rate_limited"?"Claude is busy, try again in a minute.":"Could not read that caption. You can type the recipe in instead."}
+ finally{b.disabled=false}
+};
+
+/* ---------- view dialog ---------- */
+function openView(r){
+ viewing=r;$("vTitle").textContent=r.title;
+ const u=imgUrl(r),p=$("vPic");if(u){p.src=u;p.hidden=false}else{p.hidden=true;p.removeAttribute("src")}
+ const m=$("vMeta");m.innerHTML="";
+ const add=(t,cls)=>{const s=document.createElement("span");s.textContent=t;if(cls)s.className=cls;m.append(s)};
+ add(catName(r.cat),"tag");if(r.time)add("⏱ "+r.time);if(r.serves)add("Serves "+r.serves);
+ const link=safeUrl(r.link);if(link){const a=document.createElement("a");a.href=link;a.className="link";a.target="_blank";a.rel="noopener";a.textContent=/instagram\.com/i.test(link)?"View on Instagram ↗":"Original recipe ↗";m.append(a)}
+ const ing=lines(r.ingredients),st=lines(r.method);
+ $("vIng").innerHTML=ing.length?ing.map((x,i)=>`<li><label><input type="checkbox" id="vi${i}"><span>${esc(x)}</span></label></li>`).join(""):`<li class="small">No ingredients added yet.</li>`;
+ $("vSteps").innerHTML=st.length?st.map(x=>`<li>${esc(x)}</li>`).join(""):`<li class="small" style="padding-left:0">No method added yet.</li>`;
+ $("vNotesWrap").hidden=!r.notes;$("vNotes").textContent=r.notes||"";
+ $("vFav").textContent=r.fav?"★ Favourite":"☆ Add to favourites";
+ if(!$("view").open)$("view").showModal();
+}
+$("vEdit").onclick=()=>{const r=viewing;$("view").close();openEdit(r)};
+$("vFav").onclick=async()=>{if(!viewing)return;const r={...viewing,fav:!viewing.fav,updated:Date.now()};viewing=r;$("vFav").textContent=r.fav?"★ Favourite":"☆ Add to favourites";try{await persist(r)}catch{toast("Could not save")}};
+$("vCopy").onclick=async()=>{
+ const r=viewing;if(!r)return;
+ const t=[r.title,[catName(r.cat),r.time,r.serves&&"Serves "+r.serves].filter(Boolean).join(" · "),"","Ingredients",...lines(r.ingredients).map(x=>"- "+x),"","Method",...lines(r.method).map((x,i)=>`${i+1}. ${x}`),r.notes?"\nNotes\n"+r.notes:"",safeUrl(r.link)].filter(x=>x!==undefined).join("\n");
+ try{await navigator.clipboard.writeText(t.trim());toast("Recipe copied")}catch{toast("Copy is not allowed here")}
+};
+
+/* ---------- wiring ---------- */
+document.addEventListener("click",e=>{
+ const c=e.target.closest("[data-close]");if(c){c.closest("dialog").close();return}
+ const t=e.target.closest("[data-cat]");if(t){cat=t.dataset.cat;render();return}
+ const k=e.target.closest(".card");if(k){const r=recipes.find(x=>x.id===k.dataset.id);if(r)openView(r);return}
+ if(e.target.closest("[data-add]"))openEdit();
+});
+$("addBtn").onclick=()=>openEdit();
+$("q").addEventListener("input",render);
+$("favOnly").onclick=()=>{fav=!fav;$("favOnly").setAttribute("aria-pressed",fav);render()};
+addEventListener("claude:export",e=>e.detail.setRows("#grid",recipes.map(r=>({Recipe:r.title,Course:catName(r.cat),Time:r.time||"",Serves:r.serves||"",Ingredients:lines(r.ingredients).join("; "),Method:lines(r.method).join(" / "),Notes:r.notes||"",Link:safeUrl(r.link),Favourite:r.fav?"Yes":""}))));
+
+fillCats();render();
+
+/* ---------- boot ---------- */
+(async()=>{
+ const timer=setTimeout(()=>{if(mode==="loading")loadLocal()},12000);
+ try{
+  const C=window.claude;
+  if(!C?.use){clearTimeout(timer);loadLocal();return}
+  C.use("assets").then(a=>{assets=a}).catch(()=>{});
+  C.use("sample").then(s=>{sample=s}).catch(()=>{});
+  const [d,u]=await Promise.all([C.use("db"),C.use("user")]);
+  const id=d&&u?await u.id():null;
+  if(!d||!id){clearTimeout(timer);loadLocal();return}
+  db=d;col="data/users/"+id+"/recipes";
+  db.collection(col).onSnapshot(snap=>{
+   clearTimeout(timer);mode="db";
+   recipes=snap.docs.map(x=>({...x.data(),id:x.id}));
+   if(viewing&&$("view").open){const v=recipes.find(r=>r.id===viewing.id);if(v)openView(v)}
+   setStatus();render();
+  },err=>{clearTimeout(timer);if(mode==="loading"){$("status").textContent="Could not reach your saved recipes. Reload to try again.";}});
+ }catch{clearTimeout(timer);loadLocal()}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#form input,#form textarea,#form select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
