@@ -6,11 +6,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clubDistance, pickClub, playsLike } from '../../lib/clubs';
 import { bearing, distance, greenDistances, greenMiddle, hazardDistances } from '../../lib/geo';
-import type { LatLng, Round } from '../../lib/types';
+import type { Course, LatLng, Round } from '../../lib/types';
 import { useActiveRound, useStore } from '../../store';
 import { HoleMap } from '../../ui/HoleMap';
 import { HoleNav } from '../../ui/HoleNav';
-import { Button, Screen, T } from '../../ui/kit';
+import { Button, confirmThen, Screen, T } from '../../ui/kit';
 import { C, F, toUnits, unitName } from '../../ui/theme';
 import { usePosition } from '../../ui/usePosition';
 import { origin } from '../../ui/yardage';
@@ -50,12 +50,11 @@ function Awake() {
 function Live({ round }: { round: Round }) {
   const inset = useSafeAreaInsets();
   const focused = useIsFocused();
-  const { data, patchRound, patchClub, saveError } = useStore();
-  const { units, keepAwake } = data.settings;
+  const { data, update, patchRound, patchClub, saveError } = useStore();
+  const { units, keepAwake, satellite } = data.settings;
   const demo = round.course.source === 'demo';
   const pos = usePosition(focused && !demo);
   const [target, setTarget] = useState<LatLng | null>(null);
-  const [choosing, setChoosing] = useState(false);
   const [message, setMessage] = useState('');
 
   const hole = round.course.holes[round.hole];
@@ -81,29 +80,56 @@ function Live({ round }: { round: Round }) {
     : [];
 
   const canTrack = live && accuracy <= 20;
-  const pending = round.pending;
-  const pendingClub = pending && data.clubs.find((c) => c.id === pending.clubId);
+  const unnamed = round.unnamed;
+  const balls = round.balls.filter((b) => b.hole === round.hole).map((b) => b.at);
 
-  const start = (clubId: string) => {
-    if (!from) return;
-    setChoosing(false);
-    setMessage('');
-    patchRound(round.id, (r) => ({ ...r, pending: { hole: r.hole, clubId, from: { lat: from.lat, lng: from.lng } } }));
-  };
-  const land = () => {
-    if (!pending || !from) return;
-    const metres = distance(pending.from, from);
-    const to = { lat: from.lat, lng: from.lng };
-    patchRound(round.id, (r) => ({ ...r, pending: null, shots: [...r.shots, { ...pending, to, metres }] }));
-    if (!demo) patchClub(pending.clubId, (c) => ({ ...c, shots: [...c.shots, metres].slice(-30) }));
-    setMessage(`${pendingClub?.name ?? 'Shot'}: ${n(metres)} ${unitName(units)}${demo ? ' (demo, not saved to your clubs)' : ', saved to your clubs'}`);
+  const markBall = () => {
+    if (!from || !canTrack) {
+      setMessage(live ? 'GPS is too weak to mark your ball. Wait a few seconds, then try again.' : `Cannot mark your ball. ${note}.`);
+      return;
+    }
+    const at = { lat: from.lat, lng: from.lng };
+    const last = balls[balls.length - 1];
+    const metres = last ? distance(last, at) : 0;
+    // A second tap on the same spot corrects the mark, it is not a new shot.
+    const same = !!last && metres < 3;
+    patchRound(round.id, (r) => ({
+      ...r,
+      balls: [...(same ? r.balls.slice(0, -1) : r.balls), { hole: r.hole, at }],
+      unnamed: last && !same ? { hole: r.hole, from: last, to: at, metres } : null,
+    }));
+    setMessage(last && !same ? '' : 'Ball marked. Mark it again after your shot to see how far it went.');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
+  const nameShot = (clubId: string, name: string) => {
+    if (!unnamed) return;
+    const { metres } = unnamed;
+    patchRound(round.id, (r) => ({ ...r, unnamed: null, shots: [...r.shots, { ...unnamed, clubId }] }));
+    if (!demo) patchClub(clubId, (c) => ({ ...c, shots: [...c.shots, metres].slice(-30) }));
+    setMessage(`${name}: ${n(metres)} ${unitName(units)}${demo ? ' (demo, not saved to your clubs)' : ', saved to your clubs'}`);
+  };
+  const undoBall = () => {
+    patchRound(round.id, (r) => ({ ...r, balls: r.balls.slice(0, -1), unnamed: null }));
+    setMessage('');
+  };
+  const moveGreen = (to: LatLng) =>
+    confirmThen(`Move the green on hole ${hole.number}?`, 'The middle of the green goes to the point you tapped, and the old outline is removed.', 'Move green', () => {
+      const fix = (c: Course): Course => ({
+        ...c,
+        holes: c.holes.map((h, i) => (i === round.hole ? { ...h, middle: to, green: [], front: undefined, back: undefined } : h)),
+      });
+      update((d) => ({
+        ...d,
+        courses: d.courses.map((c) => (c.id === round.course.id ? fix(c) : c)),
+        rounds: d.rounds.map((r) => (r.id === round.id ? { ...r, course: fix(r.course) } : r)),
+      }));
+      setTarget(null);
+    });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper, paddingTop: inset.top }}>
       {keepAwake && focused ? <Awake /> : null}
-      <HoleNav round={round} onHole={(i) => patchRound(round.id, (r) => ({ ...r, hole: i, demoPos: null, pending: null }))} />
+      <HoleNav round={round} onHole={(i) => patchRound(round.id, (r) => ({ ...r, hole: i, demoPos: null, unnamed: null }))} />
       <View style={s.field}>
         <View style={s.numbers}>
           {green ? (
@@ -135,7 +161,16 @@ function Live({ round }: { round: Round }) {
           ) : null}
           {green && !target ? <Text maxFontSizeMultiplier={1.2} style={s.note}>{note}</Text> : null}
         </View>
-        <HoleMap hole={hole} from={from} target={target} onTarget={setTarget} label={n} />
+        <HoleMap hole={hole} from={from} target={target} onTarget={setTarget} label={n} satellite={satellite && !demo} balls={balls} />
+        {!demo ? (
+          <Pressable
+            accessibilityRole="switch" accessibilityLabel="Satellite photo" accessibilityState={{ checked: satellite }} aria-checked={satellite}
+            onPress={() => update((d) => ({ ...d, settings: { ...d.settings, satellite: !satellite } }))}
+            style={[s.sos, { top: 66 }]}
+          >
+            <Text maxFontSizeMultiplier={1.2} style={[s.sosText, { color: C.ink, fontSize: 15 }]}>{satellite ? 'Draw' : 'Photo'}</Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Emergency help" onPress={() => router.push('/emergency')} style={s.sos}>
           <Text maxFontSizeMultiplier={1.2} style={s.sosText}>SOS</Text>
         </Pressable>
@@ -149,7 +184,9 @@ function Live({ round }: { round: Round }) {
                   setTarget(null);
                 }}
               />
-            ) : null}
+            ) : (
+              <Button label="Green is here" onPress={() => moveGreen(target)} />
+            )}
             <Button kind="plain" label="Clear point" onPress={() => setTarget(null)} />
           </View>
         ) : null}
@@ -157,27 +194,19 @@ function Live({ round }: { round: Round }) {
 
       <View style={s.panel}>
         {saveError ? <T style={{ color: C.flag }}>Your phone could not save the last change. Free up some storage.</T> : null}
-        {choosing ? (
+        {unnamed ? (
           <>
-            <T tone="bold">Which club are you hitting?</T>
+            <T tone="heading" accessibilityLiveRegion="polite">That shot went {n(unnamed.metres)} {unitName(units)}</T>
+            <T>Which club was it?</T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {[...data.clubs]
+              {data.clubs
                 .filter((c) => c.inBag && c.kind !== 'putter')
-                .sort((a, b) => Number(b.id === pick?.club.id) - Number(a.id === pick?.club.id) || (clubDistance(b) ?? 0) - (clubDistance(a) ?? 0))
-                .map((c) => (
-                  <Button key={c.id} kind={c.id === pick?.club.id ? 'main' : 'plain'} label={c.name} onPress={() => start(c.id)} />
-                ))}
+                .sort((a, b) => Math.abs((clubDistance(a) ?? 0) - unnamed.metres) - Math.abs((clubDistance(b) ?? 0) - unnamed.metres))
+                .map((c) => <Button key={c.id} kind="plain" label={c.name} onPress={() => nameShot(c.id, c.name)} />)}
             </ScrollView>
-            <Button kind="quiet" label="Cancel" onPress={() => setChoosing(false)} />
-          </>
-        ) : pending ? (
-          <>
-            <T tone="bold">
-              {pendingClub?.name ?? 'Shot'}: {from && live ? `${n(distance(pending.from, from))} ${unitName(units)} so far` : 'waiting for GPS'}
-            </T>
             <View style={s.actions}>
-              <Button style={{ flex: 1 }} kind="plain" label="Discard" onPress={() => patchRound(round.id, (r) => ({ ...r, pending: null }))} />
-              <Button style={{ flex: 2 }} label="I am at my ball" disabled={!canTrack} onPress={land} />
+              <Button style={{ flex: 1 }} kind="quiet" label="Undo mark" onPress={undoBall} />
+              <Button style={{ flex: 1 }} kind="quiet" label="Do not save" onPress={() => patchRound(round.id, (r) => ({ ...r, unnamed: null }))} />
             </View>
           </>
         ) : (
@@ -205,7 +234,7 @@ function Live({ round }: { round: Round }) {
             )}
             {message ? <T accessibilityLiveRegion="polite">{message}</T> : null}
             <View style={s.actions}>
-              <Button style={{ flex: 1 }} kind="plain" label="Track shot" disabled={!canTrack} onPress={() => setChoosing(true)} />
+              <Button style={{ flex: 1 }} kind="plain" label="Ball is here" onPress={markBall} />
               <Button style={{ flex: 1 }} label="Enter score" onPress={() => router.navigate('/score')} />
             </View>
           </>

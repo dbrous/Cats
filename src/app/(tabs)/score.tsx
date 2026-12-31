@@ -33,7 +33,7 @@ function Entry({ round }: { round: Round }) {
       ...r,
       scores: { ...r.scores, [id]: r.scores[id].map((x, k) => (k === i ? next : x)) },
     }));
-  const goTo = (k: number) => patchRound(round.id, (r) => ({ ...r, hole: k, demoPos: null, pending: null }));
+  const goTo = (k: number) => patchRound(round.id, (r) => ({ ...r, hole: k, demoPos: null, unnamed: null }));
   const mine = round.scores[ME][i];
   const missing = round.scores[ME].filter((x) => !x).length;
 

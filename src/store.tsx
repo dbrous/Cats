@@ -29,9 +29,11 @@ async function load(): Promise<Data | null> {
     return rows.flatMap(([, v]) => (v ? [JSON.parse(v) as T] : []));
   };
   const courses = await read<Course>(courseIds.map(courseKey));
-  const rounds = await read<Round>(roundIds.map(roundKey));
+  const rounds = (await read<Round>(roundIds.map(roundKey))).map((r) => ({ ...r, balls: r.balls ?? [], unnamed: r.unnamed ?? null }));
   const activeId = rounds.some((r) => r.id === rest.activeId) ? rest.activeId : null;
-  return { ...rest, courses, rounds, activeId };
+  // Settings added in later versions are missing from older saves.
+  const settings = { ...initialData().settings, ...rest.settings };
+  return { ...rest, settings, courses, rounds, activeId };
 }
 
 async function save(prev: Data | null, next: Data): Promise<void> {
@@ -165,7 +167,7 @@ export function finishRound(d: Data, id: string): Data {
     ...d,
     activeId: d.activeId === id ? null : d.activeId,
     rounds: d.rounds.map((r) =>
-      r.id === id ? { ...r, finished: true, pending: null, course: { ...r.course, holes } } : r,
+      r.id === id ? { ...r, finished: true, balls: [], unnamed: null, course: { ...r.course, holes } } : r,
     ),
   };
 }

@@ -6,10 +6,10 @@ A golf yardage and scoring app for iPhone and Android, built from one Expo (Reac
 
 | Idea | Seen in | Here |
 | --- | --- | --- |
-| Front, middle and back yardages, hazards | 18Birdies, Hole19, The Grint | Live GPS, measured along your line of approach. Tap the map for layups |
+| Front, middle and back yardages, hazards | 18Birdies, Hole19, The Grint | Live GPS, measured along your line of approach. Tap the map for layups. Satellite photo with the course outlines on top |
 | Offline courses | Hole19 | Downloaded once from OpenStreetMap, or saved by walking the greens |
 | Plays-like distance and club advice | SwingU | Wind, temperature and slope, with a club from your own bag |
-| Shot tracking | Arccos | Tap at the start and end of a shot. No sensors |
+| Shot tracking | Arccos | Tap "Ball is here" at each ball and the app measures the shot. No sensors |
 | Side games | 18Birdies | Skins, Nassau and Stableford, with or without handicap shots |
 | Handicap | The Grint | Unofficial estimate using the World Handicap System table |
 | Defibrillator and CPR help | Motocaddy | Emergency screen with your position |
@@ -44,6 +44,8 @@ Change `com.yardagebook.app` in `app.json` to an identifier you own before you p
 - CPR figures follow Resuscitation Council UK [4].
 - Holes are read from `golf=hole` lines, drawn from tee to green [5]. Map data is from OpenStreetMap contributors under the ODbL.
 - The free Open-Meteo service is for non-commercial use only [6]. A paid app needs a paid plan, and its own Overpass server.
+
+- Satellite photos are Esri World Imagery and need signal. Without it, the drawn hole shows instead. Esri does not allow tiles to be saved in bulk for offline use. Check Esri's terms before you publish the app, as you may need an ArcGIS account and key.
 
 ## Code
 

@@ -58,11 +58,7 @@ export default function EditClub() {
           onPress={() =>
             confirmThen(`Delete ${saved!.name}?`, 'Its tracked shots will be lost. To keep it, take it out of the bag instead.', 'Delete', () => {
               router.back();
-              update((d) => ({
-                ...d,
-                clubs: d.clubs.filter((x) => x.id !== c.id),
-                rounds: d.rounds.map((r) => (r.pending?.clubId === c.id ? { ...r, pending: null } : r)),
-              }));
+              update((d) => ({ ...d, clubs: d.clubs.filter((x) => x.id !== c.id) }));
             })
           }
         />

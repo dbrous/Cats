@@ -65,7 +65,10 @@ export type Round = {
   games: Games;
   hole: number;
   shots: Shot[];
-  pending: { hole: number; clubId: string; from: LatLng } | null;
+  /** Every place the player marked their ball, in order. */
+  balls: { hole: number; at: LatLng }[];
+  /** A measured shot waiting for the player to say which club it was. */
+  unnamed: Omit<Shot, 'clubId'> | null;
   /** Uphill is positive, in metres, one entry per hole. */
   slopeUp: number[];
   demoPos: LatLng | null;
@@ -82,6 +85,7 @@ export type Settings = {
   units: 'yd' | 'm';
   officialIndex: number | null;
   keepAwake: boolean;
+  satellite: boolean;
 };
 
 export type Data = {

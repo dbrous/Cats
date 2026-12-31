@@ -5,6 +5,7 @@ import { bearing, centroid, contains, distance, fromXY, greenDistances } from '.
 import { differential, handicapIndex, notCounted, stats } from '../src/lib/handicap';
 import { parseCourses, parseFound, type OsmElement } from '../src/lib/osm';
 import { allocate, courseHandicap, matchText, nassau, skins, stableford, totals } from '../src/lib/scoring';
+import { tileCorner, tilesFor, tileUrl } from '../src/lib/tiles';
 import type { Club, Course, Hole, Round } from '../src/lib/types';
 
 const O = { lat: 52.6, lng: 1.3 };
@@ -86,7 +87,7 @@ const round = (rows: number[][], idx: (number | null)[] = [0, 0], c = course(), 
   id: 'r', date: '2026-01-01', course: c, games: { stableford: true, skins: true, nassau: true, net }, hole: 0,
   players: rows.map((_, i) => ({ id: `p${i}`, name: 'AB'[i], index: idx[i] })),
   scores: Object.fromEntries(rows.map((row, i) => [`p${i}`, c.holes.map((_, h) => (row[h] ? { strokes: row[h] } : null))])),
-  shots: [], pending: null, slopeUp: [], demoPos: null, competition: false, finished: false,
+  shots: [], balls: [], unnamed: null, slopeUp: [], demoPos: null, competition: false, finished: false,
 });
 const fours = Array(18).fill(4);
 
@@ -212,4 +213,23 @@ it('demo course is a valid 18', () => {
   expect(new Set(c.holes.map((h) => h.si)).size).toBe(18);
   expect(c.holes.reduce((s, h) => s + h.par, 0)).toBe(71);
   expect(c.holes.every((h) => greenDistances(h.path[0], h)!.front! > 100)).toBe(true);
+});
+
+describe('satellite tiles', () => {
+  const area = [at(0, 0), at(200, 0), at(0, 400), at(200, 400)];
+  it('covers every corner of the area', () => {
+    const tiles = tilesFor(area, 2);
+    for (const c of area) {
+      expect(tiles.some(({ z, x, y }) => {
+        const a = tileCorner(z, x, y);
+        const b = tileCorner(z, x + 1, y + 1);
+        return c.lng >= a.lng && c.lng <= b.lng && c.lat <= a.lat && c.lat >= b.lat;
+      })).toBe(true);
+    }
+  });
+  it('limits zoom and tile count', () => {
+    expect(tilesFor(area, 50)[0].z).toBe(18);
+    expect(tilesFor([at(0, 0), at(9000, 9000)], 50).length).toBeLessThanOrEqual(40);
+  });
+  it('puts row before column', () => expect(tileUrl(18, 5, 7)).toMatch(/18\/7\/5$/));
 });

@@ -14,10 +14,11 @@ export default function SettingsScreen() {
         value={s.officialIndex} min={-10} max={54} onChange={(officialIndex) => set({ officialIndex })}
       />
       <Choice label="Distances" value={s.units} onChange={(units) => set({ units })} options={[{ value: 'yd', label: 'Yards' }, { value: 'm', label: 'Metres' }]} />
+      <Toggle label="Satellite photos" hint="Behind the hole map. Needs signal, and uses mobile data" value={s.satellite} onChange={(satellite) => set({ satellite })} />
       <Toggle label="Keep the screen on" hint="While Yardage is open. Uses more battery" value={s.keepAwake} onChange={(keepAwake) => set({ keepAwake })} />
       <T tone="heading">Your data</T>
       <T>
-        Rounds, clubs and tracked shots stay on this phone. There is no account and no tracking. Course searches send an approximate location to OpenStreetMap&apos;s Overpass server, and the weather button sends one to Open-Meteo.
+        Rounds, clubs and tracked shots stay on this phone. There is no account and no tracking. Course searches send an approximate location to OpenStreetMap&apos;s Overpass server, and the weather button sends one to Open-Meteo. Satellite photos are requested from Esri for the hole you are looking at.
       </T>
       <T>If you delete the app, its data goes too.</T>
     </Screen>

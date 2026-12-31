@@ -27,7 +27,7 @@ export default function NewRound() {
           id: rid, date: new Date().toISOString(), course, games,
           players: players.map((p, i) => ({ ...p, name: p.name.trim() || `Player ${i + 1}` })),
           scores: Object.fromEntries(players.map((p) => [p.id, course.holes.map(() => null)])),
-          hole: 0, shots: [], pending: null, slopeUp: course.holes.map(() => 0), demoPos: null, competition, finished: false,
+          hole: 0, shots: [], balls: [], unnamed: null, slopeUp: course.holes.map(() => 0), demoPos: null, competition, finished: false,
         },
       ],
     }));

@@ -20,7 +20,7 @@ export const blankClub = (): Club => ({
 export function initialData(): Data {
   return {
     version: 1,
-    settings: { name: 'Me', units: 'yd', officialIndex: null, keepAwake: false },
+    settings: { name: 'Me', units: 'yd', officialIndex: null, keepAwake: false, satellite: true },
     conditions: { windMph: 0, windFrom: 270, tempC: 15 },
     courses: [demoCourse()],
     clubs: STARTER.map(([name, kind, yd]) => ({
