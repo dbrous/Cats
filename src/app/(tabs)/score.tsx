@@ -82,6 +82,7 @@ function Entry({ round }: { round: Round }) {
         <Standings round={round} />
         <Card round={round} />
         {!last ? <Button kind="plain" label="Finish round" onPress={finish} /> : null}
+        <Button kind="plain" label="Settings" onPress={() => router.push('/settings')} />
         <Button
           kind="danger" label="Delete this round"
           onPress={() =>

@@ -136,6 +136,9 @@ function Live({ round }: { round: Round }) {
           {green && !target ? <Text maxFontSizeMultiplier={1.2} style={s.note}>{note}</Text> : null}
         </View>
         <HoleMap hole={hole} from={from} target={target} onTarget={setTarget} label={n} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Emergency help" onPress={() => router.push('/emergency')} style={s.sos}>
+          <Text maxFontSizeMultiplier={1.2} style={s.sosText}>SOS</Text>
+        </Pressable>
         {target ? (
           <View style={s.mapBtns}>
             {demo ? (
@@ -232,6 +235,8 @@ const s = StyleSheet.create({
   hazard: { fontFamily: F.bold, fontSize: 15, lineHeight: 21, color: C.sand },
   note: { fontFamily: F.body, fontSize: 14, lineHeight: 18, color: '#D5E5DB' },
   mapBtns: { position: 'absolute', left: 18, bottom: 12, gap: 8 },
+  sos: { position: 'absolute', right: 10, top: 10, width: 48, height: 48, borderRadius: 24, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
+  sosText: { fontFamily: F.num, fontSize: 18, color: C.flag },
   panel: { padding: 16, gap: 12, backgroundColor: C.paper },
   plays: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
   actions: { flexDirection: 'row', gap: 10 },
