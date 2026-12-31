@@ -6,7 +6,7 @@ import type { Hole, LatLng } from '../lib/types';
 import { Satellite } from './Satellite';
 import { C, F } from './theme';
 
-const CREDIT = 'Powered by Esri. Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community';
+const CREDIT = 'Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community';
 
 /** Draws the hole with the green at the top. Tap to measure to a point. */
 export function HoleMap({ hole, from, target, onTarget, label, satellite, balls }: {
