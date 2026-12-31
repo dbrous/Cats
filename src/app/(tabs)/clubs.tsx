@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 import { Button, Notice, Screen, T } from '../../ui/kit';
 import { C, toUnits, unitName } from '../../ui/theme';
 
-export default function Garage() {
+export default function Clubs() {
   const { data } = useStore();
   const { units } = data.settings;
   const by = (a: Club, b: Club) => (clubDistance(b) ?? -1) - (clubDistance(a) ?? -1);
@@ -14,7 +14,6 @@ export default function Garage() {
   const spare = data.clubs.filter((c) => !c.inBag).sort(by);
   const longest = Math.max(1, ...bag.map((c) => clubDistance(c) ?? 0));
   const gaps = bagGaps(data.clubs);
-  const regrip = data.clubs.filter((c) => c.inBag && c.kind !== 'putter' && c.roundsSinceGrip >= c.regripEvery);
 
   const row = (c: Club) => {
     const d = clubDistance(c);
@@ -36,12 +35,11 @@ export default function Garage() {
   };
 
   return (
-    <Screen top title="Garage" right={<Button kind="quiet" label="Add club" onPress={() => router.push('/club/new')} />}>
+    <Screen top title="Clubs" right={<Button kind="quiet" label="Add club" onPress={() => router.push('/club/new')} />}>
       <T tone="soft">
         {bag.length} clubs in the bag, distances in {unitName(units)}. Tap a club to change it.
       </T>
       {bag.length > 14 ? <Notice>You have {bag.length} clubs in the bag. The limit for a round is 14.</Notice> : null}
-      {regrip.length ? <Notice>Time for new grips: {regrip.map((c) => c.name).join(', ')}.</Notice> : null}
       <View>{bag.map(row)}</View>
       {spare.length ? (
         <View style={{ gap: 6 }}>

@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Yardage Garage",
-    "slug": "yardage-garage",
-    "scheme": "yardagegarage",
+    "name": "Yardage Book",
+    "slug": "yardage-book",
+    "scheme": "yardagebook",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.yardagegarage.app",
+      "bundleIdentifier": "com.yardagebook.app",
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
-      "package": "com.yardagegarage.app",
+      "package": "com.yardagebook.app",
       "adaptiveIcon": {
         "backgroundColor": "#1F5640",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,7 +27,7 @@
       "expo-font",
       ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 180, "backgroundColor": "#1F5640" }],
       ["expo-location", {
-        "locationWhenInUsePermission": "Yardage Garage uses your location to measure distances to the green and find nearby courses."
+        "locationWhenInUsePermission": "Yardage Book uses your location to measure distances to the green and find nearby courses."
       }]
     ]
   }

@@ -159,15 +159,11 @@ export const currentIndex = (d: Data) => d.settings.officialIndex ?? estimatedIn
 export function finishRound(d: Data, id: string): Data {
   const round = d.rounds.find((r) => r.id === id);
   if (!round) return d;
-  const real = round.course.source !== 'demo';
   // The map is not needed once a round is over, so keep only the card.
   const holes = round.course.holes.map((h) => ({ ...h, path: [], green: [], hazards: [] }));
   return {
     ...d,
     activeId: d.activeId === id ? null : d.activeId,
-    clubs: real
-      ? d.clubs.map((c) => (c.inBag ? { ...c, roundsSinceGrip: c.roundsSinceGrip + 1 } : c))
-      : d.clubs,
     rounds: d.rounds.map((r) =>
       r.id === id ? { ...r, finished: true, pending: null, course: { ...r.course, holes } } : r,
     ),

@@ -32,7 +32,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Yardage', tabBarIcon: flag }} />
       <Tabs.Screen name="score" options={{ title: 'Score', tabBarIcon: card }} />
-      <Tabs.Screen name="garage" options={{ title: 'Garage', tabBarIcon: bag }} />
+      <Tabs.Screen name="clubs" options={{ title: 'Clubs', tabBarIcon: bag }} />
       <Tabs.Screen name="rounds" options={{ title: 'Rounds', tabBarIcon: chart }} />
     </Tabs>
   );

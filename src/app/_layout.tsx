@@ -47,7 +47,7 @@ export default function Layout() {
             contentStyle: { backgroundColor: C.paper },
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Yardage Garage' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Yardage Book' }} />
           <Stack.Screen name="round/new" options={{ title: 'Start a round' }} />
           <Stack.Screen name="round/[id]" options={{ title: 'Round' }} />
           <Stack.Screen name="course/find" options={{ title: 'Add a course' }} />

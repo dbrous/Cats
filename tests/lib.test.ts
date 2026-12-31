@@ -59,8 +59,7 @@ describe('plays like', () => {
 });
 
 const club = (name: string, d: number | null, extra: Partial<Club> = {}): Club => ({
-  id: name, name, kind: d === null ? 'putter' : 'iron', distance: d, shots: [], loft: '', shaft: '',
-  notes: '', inBag: true, roundsSinceGrip: 0, regripEvery: 40, ...extra,
+  id: name, name, kind: d === null ? 'putter' : 'iron', distance: d, shots: [], inBag: true, ...extra,
 });
 
 describe('clubs', () => {

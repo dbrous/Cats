@@ -40,12 +40,7 @@ export type Club = {
   distance: number | null;
   /** Measured shots, in metres, newest last. */
   shots: number[];
-  loft: string;
-  shaft: string;
-  notes: string;
   inBag: boolean;
-  roundsSinceGrip: number;
-  regripEvery: number;
 };
 
 export type Fairway = 'hit' | 'left' | 'right';

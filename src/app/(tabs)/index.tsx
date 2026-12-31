@@ -23,7 +23,7 @@ export default function Yardage() {
 function Home() {
   const { data } = useStore();
   return (
-    <Screen top title="Yardage Garage" right={<Button kind="quiet" label="Settings" onPress={() => router.push('/settings')} />}>
+    <Screen top title="Yardage Book" right={<Button kind="quiet" label="Settings" onPress={() => router.push('/settings')} />}>
       <T>Pick a course to see distances to the green, get a club from your bag and keep score.</T>
       {data.courses.map((c) => (
         <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/round/new?course=${c.id}`)} style={s.course}>
@@ -96,7 +96,7 @@ function Live({ round }: { round: Round }) {
     const to = { lat: from.lat, lng: from.lng };
     patchRound(round.id, (r) => ({ ...r, pending: null, shots: [...r.shots, { ...pending, to, metres }] }));
     if (!demo) patchClub(pending.clubId, (c) => ({ ...c, shots: [...c.shots, metres].slice(-30) }));
-    setMessage(`${pendingClub?.name ?? 'Shot'}: ${n(metres)} ${unitName(units)}${demo ? ' (demo, not saved to your garage)' : ', saved to your garage'}`);
+    setMessage(`${pendingClub?.name ?? 'Shot'}: ${n(metres)} ${unitName(units)}${demo ? ' (demo, not saved to your clubs)' : ', saved to your clubs'}`);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 

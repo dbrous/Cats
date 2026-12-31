@@ -1,6 +1,6 @@
-# Yardage Garage
+# Yardage Book
 
-A golf yardage, scoring and equipment app for iPhone and Android, built from one Expo (React Native) codebase.
+A golf yardage and scoring app for iPhone and Android, built from one Expo (React Native) codebase.
 
 ## What it does
 
@@ -13,7 +13,7 @@ A golf yardage, scoring and equipment app for iPhone and Android, built from one
 | Side games | 18Birdies | Skins, Nassau and Stableford, with or without handicap shots |
 | Handicap | The Grint | Unofficial estimate using the World Handicap System table |
 | Defibrillator and CPR help | Motocaddy | Emergency screen with your position |
-| Garage | New | Clubs, distances, gaps between clubs, specifications and grip wear |
+| Club distances | Arccos, SwingU | How far you hit each club, and gaps in the bag |
 
 Not included: watch apps, 3D or AR views, and strokes gained.
 
@@ -33,7 +33,7 @@ npx eas-cli@latest build --profile preview --platform android
 npx eas-cli@latest build --profile production --platform ios   # needs an Apple Developer account
 ```
 
-Change `com.yardagegarage.app` in `app.json` to an identifier you own before you publish.
+Change `com.yardagebook.app` in `app.json` to an identifier you own before you publish.
 
 ## Things to know
 

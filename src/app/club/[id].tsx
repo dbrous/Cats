@@ -51,15 +51,6 @@ export default function EditClub() {
         </View>
       ) : null}
       <Toggle label="In the bag" value={c.inBag} onChange={(inBag) => set({ inBag })} />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Field label="Loft in degrees" value={c.loft} onChangeText={(loft) => set({ loft })} keyboardType="decimal-pad" style={{ flex: 1 }} />
-        <Field label="Shaft" value={c.shaft} onChangeText={(shaft) => set({ shaft })} placeholder="Steel, regular" style={{ flex: 2 }} />
-      </View>
-      <Field label="Notes" value={c.notes} onChangeText={(notes) => set({ notes })} placeholder="Make, model, serial number, date bought" multiline />
-      <T tone="heading">Grip</T>
-      <T>{c.roundsSinceGrip} {c.roundsSinceGrip === 1 ? 'round' : 'rounds'} on this grip.</T>
-      <NumberField label="Remind me to regrip after this many rounds" value={c.regripEvery} min={1} max={500} onChange={(n) => n && set({ regripEvery: Math.round(n) })} />
-      {c.roundsSinceGrip > 0 ? <Button kind="plain" label="I fitted a new grip" onPress={() => set({ roundsSinceGrip: 0 })} /> : null}
       <Button label="Save club" disabled={!c.name.trim()} onPress={save} />
       {!isNew ? (
         <Button
