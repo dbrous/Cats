@@ -18,7 +18,7 @@ export default function SettingsScreen() {
       <Toggle label="Keep the screen on" hint="While Yardage is open. Uses more battery" value={s.keepAwake} onChange={(keepAwake) => set({ keepAwake })} />
       <T tone="heading">Your data</T>
       <T>
-        Rounds, clubs and tracked shots stay on this phone. There is no account and no tracking. Course searches send an approximate location to OpenStreetMap&apos;s Overpass server, and the weather button sends one to Open-Meteo. Satellite photos are requested from Esri for the hole you are looking at.
+        Rounds, clubs and tracked shots stay on this phone. There is no account and no tracking. Course searches send an approximate location to a public OpenStreetMap search server, and the weather button sends one to Open-Meteo. Satellite photos are requested from Esri for the hole you are looking at.
       </T>
       <T>If you delete the app, its data goes too.</T>
     </Screen>

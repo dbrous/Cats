@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bagGaps, clubDistance, pickClub, playsLike } from '../src/lib/clubs';
 import { demoCourse } from '../src/lib/demo';
 import { bearing, centroid, contains, distance, fromXY, greenDistances } from '../src/lib/geo';
 import { differential, handicapIndex, notCounted, stats } from '../src/lib/handicap';
-import { parseCourses, parseFound, type OsmElement } from '../src/lib/osm';
+import { findCourses, parseCourses, parseFound, type OsmElement } from '../src/lib/osm';
 import { allocate, courseHandicap, matchText, nassau, skins, stableford, totals } from '../src/lib/scoring';
 import { tileCorner, tilesFor, tileUrl } from '../src/lib/tiles';
 import type { Club, Course, Hole, Round } from '../src/lib/types';
@@ -173,7 +173,7 @@ describe('course download', () => {
     ];
   };
   const nine = (x: number, tags = {}) => Array.from({ length: 9 }, (_, i) => hole(i + 1, x, { ...tags, handicap: `${i * 2 + 1}` })).flat();
-  const f = { type: 'way' as const, id: 1, name: 'Test GC' };
+  const f = { type: 'way' as const, id: 70000, name: 'Test GC' };
 
   it('builds holes with greens and nearby hazards', () => {
     const bunker = box(80, 280, 3, 3);
@@ -196,6 +196,17 @@ describe('course download', () => {
       for (let i = 1; i < 9; i++) expect(distance(c.holes[i - 1].path[1], c.holes[i].path[0])).toBeLessThan(120);
     }
   });
+  it('leaves out holes from the course next door', () => {
+    const edge = box(450, 150, 500, 400);
+    const line = geom([...edge, edge[0]]);
+    const way = { type: 'way', id: 70000, tags: {}, geometry: line } as OsmElement;
+    expect(parseCourses([way, ...nine(0), ...nine(3000)], f)).toHaveLength(1);
+    const rel: OsmElement = {
+      type: 'relation', id: 70000,
+      members: [{ type: 'way', geometry: line.slice(2) }, { type: 'way', geometry: line.slice(0, 3) }],
+    };
+    expect(parseCourses([rel, ...nine(0), ...nine(3000)], { ...f, type: 'relation' })).toHaveLength(1);
+  });
   it('guesses missing par and asks for a check', () => {
     const [c] = parseCourses(nine(0), f);
     expect(c.needsCheck).toBe(true);
@@ -203,7 +214,7 @@ describe('course download', () => {
   });
   it('returns nothing when holes are not mapped', () => expect(parseCourses(hole(1, 0), f)).toEqual([]));
   it('sorts found courses by distance', () => {
-    const c = (n: string, y: number) => ({ type: 'way' as const, id: y, tags: { name: n }, center: { lat: at(0, y).lat, lon: at(0, y).lng } });
+    const c = (n: string, y: number) => ({ type: 'way' as const, id: y, tags: { name: n }, bounds: { minlat: at(0, y).lat, maxlat: at(0, y).lat, minlon: O.lng, maxlon: O.lng } });
     expect(parseFound([c('far', 900), c('near', 100)], O).map((x) => x.name)).toEqual(['near', 'far']);
   });
 });
@@ -232,4 +243,40 @@ describe('satellite tiles', () => {
     expect(tilesFor([at(0, 0), at(9000, 9000)], 50).length).toBeLessThanOrEqual(40);
   });
   it('puts row before column', () => expect(tileUrl(18, 5, 7)).toMatch(/18\/7\/5$/));
+});
+
+describe('map server', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (status: number) => new Response(JSON.stringify({ elements: [] }), { status });
+  it('names the app and falls back to a second server', async () => {
+    const f = vi.fn().mockResolvedValueOnce(reply(406)).mockResolvedValueOnce(reply(200));
+    vi.stubGlobal('fetch', f);
+    expect(await findCourses(O)).toEqual([]);
+    expect(f.mock.calls[0][1].headers['User-Agent']).toMatch(/^YardageBook/);
+    expect(f.mock.calls[1][0]).not.toBe(f.mock.calls[0][0]);
+  });
+  it('tries again after a pause when a server is busy', async () => {
+    vi.useFakeTimers();
+    const f = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(reply(504)).mockResolvedValue(reply(200));
+    vi.stubGlobal('fetch', f);
+    const p = findCourses(O);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(await p).toEqual([]);
+    expect(f).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+  it('does not mistake a timed out search for no courses', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify({ elements: [], remark: 'runtime error: Query timed out' }))));
+    const p = expect(findCourses(O)).rejects.toThrow(/busy/);
+    await vi.advanceTimersByTimeAsync(20000);
+    await p;
+    vi.useRealTimers();
+  });
+  it('does not keep asking a server that refuses', async () => {
+    const f = vi.fn().mockImplementation(async () => reply(406));
+    vi.stubGlobal('fetch', f);
+    await expect(findCourses(O)).rejects.toThrow(/406/);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
 });

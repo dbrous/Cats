@@ -1,70 +1,129 @@
-import { centroid, contains, distance, distanceToPath, pathLength } from './geo';
+import { centroid, contains, distance, distanceToPath, fromXY, pathLength } from './geo';
 import type { Course, Hazard, Hole, LatLng } from './types';
 
-const ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+const USER_AGENT = 'YardageBook/1.0 (golf yardage app; com.yardagebook.app)';
 
 type Tags = Record<string, string>;
+type Bounds = { minlat: number; minlon: number; maxlat: number; maxlon: number };
 export type OsmElement = {
   type: 'node' | 'way' | 'relation';
   id: number;
   tags?: Tags;
   lat?: number;
   lon?: number;
-  center?: { lat: number; lon: number };
+  bounds?: Bounds;
+  members?: { type: string; role?: string; geometry?: ({ lat: number; lon: number } | null)[] }[];
   geometry?: ({ lat: number; lon: number } | null)[];
 };
-export type Found = { type: 'way' | 'relation'; id: number; name: string; metres: number };
+export type Found = { type: 'way' | 'relation'; id: number; name: string; metres: number; bounds: Bounds };
 
-async function overpass(query: string): Promise<OsmElement[]> {
+async function ask(endpoint: string, query: string): Promise<OsmElement[]> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 40000);
+  let res: Response;
+  let timedOut = false;
   try {
-    const res = await fetch(ENDPOINT, {
+    res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      // Public map servers refuse apps that do not say who they are (error 406).
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+        'User-Agent': USER_AGENT,
+      },
       body: 'data=' + encodeURIComponent(query),
       signal: ctrl.signal,
     });
-    if (res.status === 429 || res.status === 504) {
-      throw new Error('The map server is busy. Wait a minute, then try again.');
+    if (res.ok) {
+      const body = (await res.json()) as { elements: OsmElement[]; remark?: string };
+      // A search that ran out of time looks like success with missing results.
+      if (!/error/i.test(body.remark ?? '')) return body.elements;
+      timedOut = true;
     }
-    if (!res.ok) throw new Error(`The map server returned an error (${res.status}).`);
-    return ((await res.json()) as { elements: OsmElement[] }).elements;
-  } catch (e) {
-    if (e instanceof Error && /map server/.test(e.message)) throw e;
+  } catch {
     throw new Error('Could not reach the map server. Check your signal, then try again.');
   } finally {
     clearTimeout(timer);
   }
+  if (timedOut || res.status === 429 || res.status === 504) {
+    throw new Error(BUSY);
+  }
+  throw new Error(`The map server refused the request (error ${res.status}). Try again later, or add the course by hand below.`);
 }
 
+const BUSY = 'The map servers are busy. Wait a minute, then try again.';
+
+/** Tries each server, and goes round again after a pause if one was busy. */
+async function overpass(query: string, pause = 5000): Promise<OsmElement[]> {
+  let errors: Error[] = [];
+  for (let round = 0; round < 4; round++) {
+    errors = [];
+    for (const endpoint of ENDPOINTS) {
+      try {
+        return await ask(endpoint, query);
+      } catch (e) {
+        errors.push(e as Error);
+      }
+    }
+    if (!errors.some((e) => e.message === BUSY)) break;
+    if (round < 3) await new Promise((r) => setTimeout(r, pause));
+  }
+  throw errors.find((e) => e.message === BUSY) ?? errors[0];
+}
+
+/** Searches by map rectangle, which is far lighter on the server than a circle. */
 export async function findCourses(at: LatLng, radius = 20000): Promise<Found[]> {
-  const els = await overpass(
-    `[out:json][timeout:30];wr["leisure"="golf_course"]["name"](around:${radius},${at.lat.toFixed(4)},${at.lng.toFixed(4)});out tags center 80;`,
-  );
+  const a = fromXY(at, { x: -radius, y: -radius });
+  const b = fromXY(at, { x: radius, y: radius });
+  // Two decimals is about a kilometre, so the player's exact position is not sent.
+  const box = [a.lat, a.lng, b.lat, b.lng].map((n) => n.toFixed(2)).join(',');
+  const els = await overpass(`[out:json][timeout:25];wr["leisure"="golf_course"]["name"](${box});out tags bb;`);
   return parseFound(els, at);
 }
 
 export function parseFound(els: OsmElement[], at: LatLng): Found[] {
   return els
-    .filter((e) => e.type !== 'node' && e.center && e.tags?.name)
-    .map((e) => ({
-      type: e.type as Found['type'],
-      id: e.id,
-      name: e.tags!.name,
-      metres: distance(at, { lat: e.center!.lat, lng: e.center!.lon }),
-    }))
+    .flatMap((e): Found[] => {
+      if (e.type === 'node' || !e.bounds || !e.tags?.name) return [];
+      const { minlat, minlon, maxlat, maxlon } = e.bounds;
+      const middle = { lat: (minlat + maxlat) / 2, lng: (minlon + maxlon) / 2 };
+      return [{ type: e.type, id: e.id, name: e.tags.name, metres: distance(at, middle), bounds: e.bounds }];
+    })
     .sort((a, b) => a.metres - b.metres);
 }
 
 export async function downloadCourse(f: Found): Promise<Course[]> {
-  const sel = f.type === 'way' ? 'way' : 'rel';
+  const { minlat, minlon, maxlat, maxlon } = f.bounds;
+  const box = `(${minlat},${minlon},${maxlat},${maxlon})`;
   const els = await overpass(
-    `[out:json][timeout:35];${sel}(${f.id});map_to_area->.a;(` +
-      `way(area.a)["golf"~"^(hole|green|bunker|water_hazard|lateral_water_hazard)$"];` +
-      `way(area.a)["natural"="water"];);out tags geom;`,
+    `[out:json][timeout:25];${f.type === 'way' ? 'way' : 'rel'}(${f.id});out geom;(` +
+      `way["golf"~"^(hole|green|bunker|water_hazard|lateral_water_hazard)$"]${box};` +
+      `way["natural"="water"]${box};);out tags geom;`,
   );
   return parseCourses(els, f);
+}
+
+/**
+ * Tests points against the course boundary by counting edges crossed. Works on
+ * unordered pieces, so boundaries made of several lines need no joining up.
+ */
+function boundaryTest(e: OsmElement | undefined): (p: LatLng) => boolean {
+  const lines = e?.type === 'relation' ? (e.members ?? []).map((m) => m.geometry) : [e?.geometry];
+  const edges = lines.flatMap((g) => {
+    const pts = (g ?? []).filter((p) => p !== null);
+    return pts.slice(1).map((p, i) => [pts[i], p] as const);
+  });
+  if (edges.length < 3) return () => true;
+  return (p) =>
+    edges.filter(
+      ([a, b]) =>
+        a.lat > p.lat !== b.lat > p.lat &&
+        p.lng < ((b.lon - a.lon) * (p.lat - a.lat)) / (b.lat - a.lat) + a.lon,
+    ).length % 2 === 1;
 }
 
 /** Six decimals is about 10 cm and keeps saved courses small. */
@@ -99,12 +158,14 @@ export function parseCourses(els: OsmElement[], f: Pick<Found, 'type' | 'id' | '
   const raw: Raw[] = [];
   const greens: LatLng[][] = [];
   const hazards: Hazard[] = [];
+  // The rectangle can include holes from the course next door.
+  const inside = boundaryTest(els.find((e) => e.type === f.type && e.id === f.id));
   for (const e of els) {
     const t = e.tags ?? {};
     if (t.golf === 'hole') {
       const ref = int(t.ref, 1, 36);
       const path = shape(e);
-      if (ref && path.length > 1) {
+      if (ref && path.length > 1 && (inside(path[0]) || inside(path[path.length - 1]))) {
         raw.push({
           ref,
           par: int(t.par, 3, 6),
