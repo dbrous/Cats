@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solvane AI cloud</title>
+<meta name="claude:search" content="Marketing website for Solvane, a fictional AI cloud provider. Visitors size a GPU cluster with a slider and see racks light up with a price estimate, chat with a free AI model that runs in the browser, compare GPUs, copy code samples and draft an enquiry. Bright lime and deep teal, with an isometric data hall illustration.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="GPU clusters and model inference for AI teams, with a free assistant that runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="logo" href="#top"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 25 8.5 14 15 3 8.5z"/><path d="M3 13.5 14 20l11-6.5v5L14 25 3 18.5z"/></svg>Solvane</a>
+    <button id="menu" type="button" aria-expanded="false" aria-controls="links">Menu</button>
+    <div id="links">
+      <a href="#free-ai">Free AI</a><a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="#developers">Developers</a><a href="#questions">Questions</a>
+      <a class="btn dark" href="#contact">Talk to us</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<section id="top" class="hero">
+  <div class="wrap hero-grid">
+    <div class="pitch">
+      <h1>Rent the whole row, or just one rack</h1>
+      <p>GPU clusters for training and running AI models. Start with eight GPUs, grow to 512, and pay by the hour.</p>
+      <p class="actions"><a class="btn dark" href="#contact">Reserve a cluster</a><a class="btn line" href="#free-ai">Try the free AI</a></p>
+    </div>
+    <svg id="hall" viewBox="0 0 640 470" role="img" aria-label="Data hall with 64 racks"></svg>
+  </div>
+  <div class="wrap">
+    <form id="sizer" aria-label="Cluster estimate">
+      <label>GPU<select id="gpu"></select></label>
+      <label>Term<select id="term"><option value="1">On demand</option><option value="0.8">3 months, 20% off</option><option value="0.65">12 months, 35% off</option></select></label>
+      <label class="range"><span>Cluster size: <b id="count"></b></span><input id="size" type="range" min="1" max="64" value="20"></label>
+      <output id="cost" for="gpu term size"></output>
+    </form>
+  </div>
+</section>
+
+<section id="free-ai" class="deep">
+  <div class="wrap split">
+    <div>
+      <h2>Free AI that runs on your device</h2>
+      <p>This assistant is a small open model, SmolLM2. Your browser downloads it once and then does all the work, so there is no account, no API key and no usage bill.</p>
+      <p>Your messages stay on this device. Small models make mistakes, so check anything important.</p>
+    </div>
+    <div class="chat">
+      <div id="log" aria-live="polite"><p class="bot">Load the model, then ask me to explain, draft or rewrite something.</p></div>
+      <div id="loader">
+        <button id="load" class="btn lime" type="button">Load the free model</button>
+        <p id="status" role="status">About 390 MB, so Wi-Fi is best.</p>
+        <progress id="bar" max="100" value="0" hidden></progress>
+      </div>
+      <form id="ask" hidden>
+        <label class="sr" for="prompt">Message</label>
+        <textarea id="prompt" rows="2" maxlength="2000" placeholder="Explain what a GPU does"></textarea>
+        <button id="send" class="btn lime" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="platform">
+  <div class="wrap">
+    <h2>Everything between your data and a deployed model</h2>
+    <div class="stack">
+      <article><h3>Serve</h3><p>Call open models through one API. Send traffic to shared endpoints, or keep dedicated GPUs for steady load.</p><ul><li>Shared endpoints</li><li>Dedicated endpoints</li><li>Batch jobs</li></ul></article>
+      <article><h3>Train</h3><p>Run distributed jobs with the scheduler your team already knows. Failed nodes are replaced and jobs resume from a checkpoint.</p><ul><li>Managed Kubernetes</li><li>Managed Slurm</li><li>Experiment tracking</li></ul></article>
+      <article><h3>Store</h3><p>Keep datasets beside the GPUs, so training reads from a shared file system and not across the internet.</p><ul><li>Object storage</li><li>Shared file system</li><li>Snapshots</li></ul></article>
+      <article><h3>Compute</h3><p>Eight-GPU nodes on a fast private network, with your choice of image and full root access.</p><ul><li>GPU nodes</li><li>CPU nodes</li><li>Private networking</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="tint">
+  <div class="wrap">
+    <h2>Pick a GPU by the memory your model needs</h2>
+    <p class="lead">A model has to fit in GPU memory before speed matters. Choose a row to load it into the cluster estimate.</p>
+    <div id="gpus"></div>
+    <p class="note">Memory per GPU is from NVIDIA documentation. Prices are sample figures for this demo site.</p>
+  </div>
+</section>
+
+<section id="developers">
+  <div class="wrap split">
+    <div>
+      <h2>Keep the code you have</h2>
+      <p>The API follows the familiar chat completions format. Change the base URL and the key, and keep your client library.</p>
+      <p>Prefer infrastructure as code? Describe the cluster in a file and create it from the command line.</p>
+    </div>
+    <div class="code">
+      <div role="tablist" aria-label="Code samples" id="tabs"></div>
+      <pre id="panel" role="tabpanel" tabindex="0"><code id="sample"></code></pre>
+      <button id="copy" type="button">Copy</button>
+    </div>
+  </div>
+</section>
+
+<section id="questions" class="tint">
+  <div class="wrap split">
+    <h2>Questions people ask first</h2>
+    <div>
+      <details open><summary>How can the AI be free?</summary><p>The model runs on your own computer or phone, not on our GPUs. We only send a few small web files, and the model itself is an open download. Each extra visitor costs almost nothing.</p></details>
+      <details><summary>What is the catch with the free model?</summary><p>It is much smaller than paid models, so it is less accurate and knows less. Speed depends on your device, and the first load is a large download.</p></details>
+      <details><summary>When would I need to pay?</summary><p>When you need larger models, many users at once, or your own training runs. Those need data centre GPUs.</p></details>
+      <details><summary>Can I start with fewer than eight GPUs?</summary><p>Clusters are sold in eight-GPU nodes. For smaller jobs, a shared endpoint is usually the better fit.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="lime">
+  <div class="wrap split">
+    <div><h2>Tell us what you are building</h2><p id="carry"></p></div>
+    <form id="enquiry">
+      <label>Name<input id="name" autocomplete="name" required></label>
+      <label>Work email<input id="email" type="email" autocomplete="email" required></label>
+      <label>Project<textarea id="project" rows="4" required></textarea></label>
+      <button class="btn dark" type="submit">Prepare enquiry</button>
+      <p id="sent" role="status"></p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="deep">
+  <div class="wrap">
+    <a class="logo" href="#top">Solvane</a>
+    <div><a href="#free-ai">Free AI</a><a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="#developers">Developers</a><a href="#contact">Contact</a></div>
+    <p>Solvane is a fictional company. This is a demonstration site and no services are for sale.</p>
+  </div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
