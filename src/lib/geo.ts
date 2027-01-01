@@ -107,6 +107,18 @@ export function greenMiddle(hole: Hole): LatLng | null {
   return hole.path.length > 1 ? hole.path[hole.path.length - 1] : null;
 }
 
+/** Photo shift that puts the tapped spot of the photo under the green marks. */
+export function fitPhoto(shift: XY, tapped: LatLng, mid: LatLng): XY {
+  const d = toXY(tapped, mid);
+  return { x: shift.x + d.x, y: shift.y + d.y };
+}
+
+/** Turns a step on screen (right, up) into east and north, with the green at the top. */
+export function screenStep(towardGreen: number, right: number, up: number): XY {
+  const a = rad(towardGreen);
+  return { x: right * Math.cos(a) + up * Math.sin(a), y: -right * Math.sin(a) + up * Math.cos(a) };
+}
+
 export type GreenDistances = { front: number | null; middle: number; back: number | null };
 
 /**

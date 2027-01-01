@@ -15,6 +15,8 @@ export type Hole = {
   middle?: LatLng;
   back?: LatLng;
   hazards: Hazard[];
+  /** How far to move the photo so it fits the marks, in metres east and north. */
+  photo?: { x: number; y: number };
 };
 
 export type Course = {
@@ -26,6 +28,8 @@ export type Course = {
   rating: number | null;
   slope: number | null;
   aed: string;
+  /** The latest photo fit, used for holes that have not been fitted yet. */
+  photo?: { x: number; y: number };
   source: 'osm' | 'manual' | 'demo';
   /** True when par or stroke index was guessed and should be checked. */
   needsCheck: boolean;

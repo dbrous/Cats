@@ -1,4 +1,4 @@
-import { greenMiddle, distance } from '../lib/geo';
+import { distance, distanceToPath, greenMiddle } from '../lib/geo';
 import type { LatLng, Round, Settings } from '../lib/types';
 import { toUnits, unitName } from './theme';
 import type { Position } from './usePosition';
@@ -19,7 +19,9 @@ export function origin(round: Round, pos: Position, units: Settings['units']): O
   if (pos.state === 'unavailable') return off('No GPS on this device right now');
   if (pos.state !== 'ok') return off('Finding you');
   const ref = greenMiddle(hole) ?? tee;
-  if (ref && distance(pos.fix, ref) > 1500) return off('You are not on this hole');
+  // When looking ahead to another hole, its own tee is the useful starting point.
+  const away = hole.path.length > 1 ? distanceToPath(pos.fix, hole.path) > 150 : !!ref && distance(pos.fix, ref) > 700;
+  if (away) return off('You are not on this hole');
   const acc = `${toUnits(pos.fix.accuracy, units)} ${unitName(units)}`;
   return {
     from: pos.fix, live: true, accuracy: pos.fix.accuracy,

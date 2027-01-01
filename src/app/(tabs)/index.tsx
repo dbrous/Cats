@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clubDistance, pickClub, playsLike } from '../../lib/clubs';
-import { bearing, distance, greenDistances, greenMiddle, hazardDistances } from '../../lib/geo';
-import type { Course, LatLng, Round } from '../../lib/types';
+import { bearing, distance, fitPhoto, greenDistances, greenMiddle, hazardDistances, screenStep, type XY } from '../../lib/geo';
+import type { Course, Hole, LatLng, Round } from '../../lib/types';
 import { useActiveRound, useStore } from '../../store';
 import { HoleMap } from '../../ui/HoleMap';
 import { HoleNav } from '../../ui/HoleNav';
@@ -56,6 +56,7 @@ function Live({ round }: { round: Round }) {
   const pos = usePosition(focused && !demo);
   const [target, setTarget] = useState<LatLng | null>(null);
   const [message, setMessage] = useState('');
+  const [fitting, setFitting] = useState(false);
 
   const hole = round.course.holes[round.hole];
   const { from, live, note, accuracy } = origin(round, pos, units);
@@ -112,17 +113,25 @@ function Live({ round }: { round: Round }) {
     patchRound(round.id, (r) => ({ ...r, balls: r.balls.slice(0, -1), unnamed: null }));
     setMessage('');
   };
+  const editHole = (p: Partial<Hole>, all: Partial<Course> = {}) => {
+    const fix = (c: Course): Course => ({ ...c, ...all, holes: c.holes.map((h, i) => (i === round.hole ? { ...h, ...p } : h)) });
+    update((d) => ({
+      ...d,
+      courses: d.courses.map((c) => (c.id === round.course.id ? fix(c) : c)),
+      rounds: d.rounds.map((r) => (r.id === round.id ? { ...r, course: fix(r.course) } : r)),
+    }));
+  };
+  const shift = hole.photo ?? round.course.photo ?? { x: 0, y: 0 };
+  const setShift = (photo: XY) => editHole({ photo }, { photo });
+  const nudge = (right: number, up: number) => {
+    const tee = hole.path[0] ?? from;
+    if (!tee || !mid) return;
+    const d = screenStep(bearing(tee, mid), right, up);
+    setShift({ x: shift.x + d.x, y: shift.y + d.y });
+  };
   const moveGreen = (to: LatLng) =>
     confirmThen(`Move the green on hole ${hole.number}?`, 'The middle of the green goes to the point you tapped, and the old outline is removed.', 'Move green', () => {
-      const fix = (c: Course): Course => ({
-        ...c,
-        holes: c.holes.map((h, i) => (i === round.hole ? { ...h, middle: to, green: [], front: undefined, back: undefined } : h)),
-      });
-      update((d) => ({
-        ...d,
-        courses: d.courses.map((c) => (c.id === round.course.id ? fix(c) : c)),
-        rounds: d.rounds.map((r) => (r.id === round.id ? { ...r, course: fix(r.course) } : r)),
-      }));
+      editHole({ middle: to, green: [], front: undefined, back: undefined });
       setTarget(null);
     });
 
@@ -132,13 +141,28 @@ function Live({ round }: { round: Round }) {
       <HoleNav round={round} onHole={(i) => patchRound(round.id, (r) => ({ ...r, hole: i, demoPos: null, unnamed: null }))} />
       <View style={s.field}>
         <View style={s.numbers}>
-          {green ? (
+          {fitting ? (
+            <View style={{ gap: 10 }}>
+              <Text style={s.unit}>Tap the middle of the green in the photo. The photo moves to fit the marks.</Text>
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <Nudge label="Move photo up" sign="↑" onPress={() => nudge(0, 1)} />
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <Nudge label="Move photo left" sign="←" onPress={() => nudge(-1, 0)} />
+                  <Nudge label="Move photo down" sign="↓" onPress={() => nudge(0, -1)} />
+                  <Nudge label="Move photo right" sign="→" onPress={() => nudge(1, 0)} />
+                </View>
+              </View>
+              <Text style={s.note}>This changes the picture only. Your yardages stay the same.</Text>
+              <Button label="Done" onPress={() => setFitting(false)} />
+              <Button kind="plain" label="Reset photo" onPress={() => setShift({ x: 0, y: 0 })} />
+            </View>
+          ) : green ? (
             <View
               accessible
               accessibilityLabel={`${green.back === null ? '' : `Back ${n(green.back)}, `}middle ${n(green.middle)}${green.front === null ? '' : `, front ${n(green.front)}`} ${unitName(units)}`}
             >
               {green.back !== null ? <Row label="Back" value={n(green.back)} /> : null}
-              <Text maxFontSizeMultiplier={1.1} adjustsFontSizeToFit numberOfLines={1} style={s.big}>{n(green.middle)}</Text>
+              <Text maxFontSizeMultiplier={1.1} adjustsFontSizeToFit numberOfLines={1} style={[s.big, n(green.middle).length > 3 && { fontSize: 76 }]}>{n(green.middle)}</Text>
               <Text maxFontSizeMultiplier={1.2} style={s.unit}>{unitName(units)} to the middle</Text>
               {green.front !== null ? <Row label="Front" value={n(green.front)} /> : null}
             </View>
@@ -150,7 +174,7 @@ function Live({ round }: { round: Round }) {
               {!mid ? <Button label="Set this green" onPress={() => router.push(`/course/${round.course.id}?hole=${round.hole}`)} /> : null}
             </View>
           )}
-          {hazards.length && !target ? (
+          {hazards.length && !target && !fitting ? (
             <View style={{ gap: 2 }}>
               {hazards.map((h, i) => (
                 <Text key={i} maxFontSizeMultiplier={1.2} style={s.hazard}>
@@ -159,9 +183,9 @@ function Live({ round }: { round: Round }) {
               ))}
             </View>
           ) : null}
-          {green && !target ? <Text maxFontSizeMultiplier={1.2} style={s.note}>{note}</Text> : null}
+          {green && !target && !fitting ? <Text maxFontSizeMultiplier={1.2} style={s.note}>{note}</Text> : null}
         </View>
-        <HoleMap hole={hole} from={from} target={target} onTarget={setTarget} label={n} satellite={satellite && !demo} balls={balls} />
+        <HoleMap hole={hole} from={from} target={target} onTarget={(p) => (fitting && mid ? setShift(fitPhoto(shift, p, mid)) : setTarget(p))} label={n} satellite={satellite && !demo} balls={balls} shift={shift} />
         {!demo ? (
           <Pressable
             accessibilityRole="switch" accessibilityLabel="Satellite photo" accessibilityState={{ checked: satellite }} aria-checked={satellite}
@@ -169,6 +193,14 @@ function Live({ round }: { round: Round }) {
             style={[s.sos, { top: 66 }]}
           >
             <Text maxFontSizeMultiplier={1.2} style={[s.sosText, { color: C.ink, fontSize: 15 }]}>{satellite ? 'Draw' : 'Photo'}</Text>
+          </Pressable>
+        ) : null}
+        {!demo && satellite && mid && !fitting ? (
+          <Pressable
+            accessibilityRole="button" accessibilityLabel="Fit the photo to the course marks"
+            onPress={() => { setTarget(null); setFitting(true); }} style={[s.sos, { top: 122 }]}
+          >
+            <Text maxFontSizeMultiplier={1.2} style={[s.sosText, { color: C.ink, fontSize: 15 }]}>Fit</Text>
           </Pressable>
         ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Emergency help" onPress={() => router.push('/emergency')} style={s.sos}>
@@ -244,6 +276,14 @@ function Live({ round }: { round: Round }) {
   );
 }
 
+function Nudge({ label, sign, onPress }: { label: string; sign: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.nudge}>
+      <Text style={{ fontSize: 22, color: C.ink }}>{sign}</Text>
+    </Pressable>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={s.fb}>
@@ -265,6 +305,7 @@ const s = StyleSheet.create({
   note: { fontFamily: F.body, fontSize: 14, lineHeight: 18, color: '#D5E5DB' },
   mapBtns: { position: 'absolute', left: 18, bottom: 12, gap: 8 },
   sos: { position: 'absolute', right: 10, top: 10, width: 48, height: 48, borderRadius: 24, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
+  nudge: { width: 44, height: 44, borderRadius: 8, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
   sosText: { fontFamily: F.num, fontSize: 18, color: C.flag },
   panel: { padding: 16, gap: 12, backgroundColor: C.paper },
   plays: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },

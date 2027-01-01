@@ -45,7 +45,9 @@ Change `com.yardagebook.app` in `app.json` to an identifier you own before you p
 - Holes are read from `golf=hole` lines, drawn from tee to green [5]. Map data is from OpenStreetMap contributors under the ODbL.
 - The free Open-Meteo service is for non-commercial use only [6]. A paid app needs a paid plan, and its own Overpass server.
 
+- Photos and map data can disagree by 10 m or so, more on hills. **Fit** moves the photo on one hole to match the marks. It does not change yardages. **Green is here** does.
 - Satellite photos are Esri World Imagery and need signal. Without it, the drawn hole shows instead. Esri does not allow tiles to be saved in bulk for offline use. Check Esri's terms before you publish the app, as you may need an ArcGIS account and key.
+- Course searches use volunteer-run Overpass servers, which refuse apps that send no name and limit heavy use. Put your own contact address in `USER_AGENT` in `src/lib/osm.ts` before you share the app widely.
 
 ## Code
 

@@ -9,9 +9,9 @@ import { C, F } from './theme';
 const CREDIT = 'Powered by Esri. Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community';
 
 /** Draws the hole with the green at the top. Tap to measure to a point. */
-export function HoleMap({ hole, from, target, onTarget, label, satellite, balls }: {
+export function HoleMap({ hole, from, target, onTarget, label, satellite, balls, shift }: {
   hole: Hole; from: LatLng | null; target: LatLng | null;
-  onTarget: (p: LatLng) => void; label: (metres: number) => string; satellite: boolean; balls: LatLng[];
+  onTarget: (p: LatLng) => void; label: (metres: number) => string; satellite: boolean; balls: LatLng[]; shift: XY;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const mid = greenMiddle(hole);
@@ -95,7 +95,7 @@ export function HoleMap({ hole, from, target, onTarget, label, satellite, balls 
               <Polygon key={i} points={pts(h.poly)} fill={h.kind === 'water' ? C.water : C.sand} />
             ))}
           </Svg>
-          {satellite ? <Satellite width={size.w} height={size.h} scale={m.k} project={m.px} unproject={m.back} /> : null}
+          {satellite ? <Satellite width={size.w} height={size.h} scale={m.k} project={(p) => m.px(fromXY(p, shift))} unproject={(x, y) => fromXY(m.back(x, y), { x: -shift.x, y: -shift.y })} /> : null}
           <Svg width={size.w} height={size.h} pointerEvents="none" style={StyleSheet.absoluteFill}>
             {satellite ? (
               <>

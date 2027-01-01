@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bagGaps, clubDistance, pickClub, playsLike } from '../src/lib/clubs';
 import { demoCourse } from '../src/lib/demo';
-import { bearing, centroid, contains, distance, fromXY, greenDistances } from '../src/lib/geo';
+import { bearing, centroid, contains, distance, fitPhoto, fromXY, greenDistances, screenStep } from '../src/lib/geo';
 import { differential, handicapIndex, notCounted, stats } from '../src/lib/handicap';
 import { findCourses, parseCourses, parseFound, type OsmElement } from '../src/lib/osm';
 import { allocate, courseHandicap, matchText, nassau, skins, stableford, totals } from '../src/lib/scoring';
@@ -278,5 +278,21 @@ describe('map server', () => {
     vi.stubGlobal('fetch', f);
     await expect(findCourses(O)).rejects.toThrow(/406/);
     expect(f).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('photo fit', () => {
+  it('brings the tapped spot onto the green, also after an earlier fit', () => {
+    const mid = at(0, 200);
+    const first = fitPhoto({ x: 0, y: 0 }, at(4, 190), mid);
+    expect(first.x).toBeCloseTo(-4, 1);
+    expect(first.y).toBeCloseTo(10, 1);
+    // Tapping the middle again should change nothing.
+    expect(fitPhoto(first, mid, mid)).toEqual(first);
+  });
+  it('moves by screen direction whichever way the hole runs', () => {
+    expect(screenStep(0, 1, 0).x).toBeCloseTo(1);
+    expect(screenStep(90, 0, 1).x).toBeCloseTo(1);
+    expect(screenStep(90, 1, 0).y).toBeCloseTo(-1);
   });
 });
